@@ -38,8 +38,6 @@ http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227549/index.m3u8
 http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227458/index.m3u8
 #EXTINF:-1,tvg-id="cctv17" tvg-name="cctv17" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/cctv17.png" group-title="央视",CCTV17
 http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227568/index.m3u8
-#EXTINF:-1,tvg-id="cctv4K" tvg-name="cctv4K" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/cctv4k.png" group-title="央视",CCTV4K
-http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227516/index.m3u8
 #EXTINF:-1,tvg-id="风云剧场" tvg-name="风云剧场" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/风云剧场.png" group-title="央视",风云剧场
 http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227736/index.m3u8
 #EXTINF:-1,tvg-id="风云音乐" tvg-name="风云音乐" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/风云音乐.png" group-title="央视",风云音乐
@@ -144,7 +142,7 @@ http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227572/index.m3u8
 #EXTINF:-1,tvg-id="辽宁移动电视" tvg-name="辽宁移动电视" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/辽宁移动电视.png" group-title="辽宁",辽宁移动电视
 http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227664/index.m3u8
 #EXTINF:-1,tvg-id="CHC动作电影" tvg-name="CHC动作电影" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/CHC动作电影.png" group-title="影视欣赏",CHC动作电影
-http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227432/index.m3u8
+http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227724/index.m3u8
 #EXTINF:-1,tvg-id="CHC家庭影院" tvg-name="CHC家庭影院" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/CHC家庭影院.png" group-title="影视欣赏",CHC家庭影院
 http://hwottcdn.ln.chinamobile.com/PLTV/11/224/3221227727/index.m3u8
 #EXTINF:-1,tvg-id="CHC影迷电影" tvg-name="CHC影迷电影" tvg-logo="https://cdn.jsdelivr.net/gh/mursor1985/epg/logo/CHC影迷电影.png" group-title="影视欣赏",CHC影迷电影
