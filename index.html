@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>智能排班表 · 增强版</title>
+  <style>
+    :root {
+      --primary: #5b7b94;
+      --primary-light: #a3bed0;
+      --primary-bg: #f4f8fb;
+      --text-primary: #2c3a47;
+      --text-secondary: #5d6d7e;
+      --bg-body: #f0f4f8;
+      --bg-card: #ffffff;
+      --border-soft: #e1e8ef;
+      --shadow-sm: 0 2px 10px rgba(0,0,0,0.04);
+      --shadow-md: 0 6px 22px rgba(0,0,0,0.06);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+      --color-bai: #d9e6f2;
+      --color-ye: #d4e5d9;
+      --color-xia: #dce1ec;
+      --color-xiu: #ede7db;
+      --weekday-bg: #f4f8fb;
+      --cell-border: #dce3ea;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --primary: #7fa3bd;
+        --primary-light: #4a657a;
+        --primary-bg: #1a252f;
+        --text-primary: #e4eaf0;
+        --text-secondary: #9aaab8;
+        --bg-body: #121a21;
+        --bg-card: #1e2a33;
+        --border-soft: #2e3d4a;
+        --shadow-sm: 0 2px 10px rgba(0,0,0,0.3);
+        --shadow-md: 0 6px 22px rgba(0,0,0,0.4);
+        --weekday-bg: #1a252f;
+        --cell-border: #2e3d4a;
+        --color-bai: #2a3f52;
+        --color-ye: #26402e;
+        --color-xia: #2c3242;
+        --color-xiu: #3d3428;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100dvh; overflow: hidden; position: fixed;
+      font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .container {
+      width: 94%; max-width: 860px; height: 96dvh; max-height: 96dvh;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      border: 1px solid var(--border-soft);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .header {
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-bottom: 8px; position: relative;
+    }
+    .header h1 {
+      font-size: clamp(18px, 4vw, 23px); font-weight: 600;
+      background: linear-gradient(135deg, #4a627a, #5b7b94);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; letter-spacing: 0.3px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .header h1 { background: linear-gradient(135deg, #a8c8e0, #7fa3bd); -webkit-background-clip: text; }
+    }
+    .settings-trigger {
+      position: absolute; top: 0; right: 0;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--primary-bg); border: 1px solid var(--border-soft);
+      cursor: pointer; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transition); z-index: 10;
+      color: var(--primary); box-shadow: var(--shadow-sm);
+    }
+    .settings-trigger:hover { transform: rotate(60deg); background: var(--primary-light); color: #fff; }
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 8px; flex-shrink: 0; z-index: 2; position: relative;
+    }
+    .date-selector { display: flex; gap: 8px; flex: 1; }
+    select, input[type="date"], input[type="text"] {
+      padding: 7px 12px; border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm); background: var(--primary-bg);
+      cursor: pointer; transition: all var(--transition);
+      width: 100%; max-width: 130px;
+      color: var(--text-primary); font-family: inherit;
+      font-size: 13px; font-weight: 500;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%235b7b94'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+    }
+    @media (prefers-color-scheme: dark) {
+      select, input[type="date"], input[type="text"] {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%237fa3bd'/%3E%3C/svg%3E");
+      }
+    }
+    .today-btn-header {
+      background: var(--primary-bg); border: 1px solid var(--border-soft);
+      border-radius: 40px; padding: 7px 16px;
+      font-size: 13px; font-weight: 500; color: var(--text-primary);
+      cursor: pointer; transition: all 0.2s ease;
+      white-space: nowrap; display: flex; align-items: center; gap: 6px;
+    }
+    .today-btn-header:hover { background: var(--primary-light); color: #fff; border-color: var(--primary); }
+    .calendar-wrapper {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden; position: relative; z-index: 1;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+      flex: 1; min-height: 0;
+    }
+    .weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 3px; padding: 7px 8px;
+      background: var(--weekday-bg);
+      color: var(--text-secondary);
+      font-weight: 600; text-align: center;
+      font-size: clamp(11px, 2.5vw, 13px);
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border-soft);
+      flex-shrink: 0;
+    }
+    .calendar {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 3px; padding: 6px 8px;
+      background: var(--bg-card);
+      flex: 1; min-height: 0;
+      align-content: stretch;
+      grid-auto-rows: minmax(0, 1fr);
+      overflow: visible;
+    }
+    .day {
+      background: var(--primary-bg);
+      border: 1px solid var(--cell-border);
+      border-radius: var(--radius-sm);
+      padding: 5px 4px 4px;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      display: flex; flex-direction: column;
+      align-items: stretch;
+      justify-content: space-between;
+      cursor: default;
+      min-height: 0; width: 100%;
+      overflow: hidden;
+    }
+    .day:hover { transform: scale(1.03); box-shadow: 0 4px 14px rgba(0,0,0,0.1); border-color: var(--primary-light); z-index: 3; }
+    .day-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.1;
+      gap: 0;
+      flex-shrink: 0;
+    }
+    .day-number {
+      font-size: clamp(13px, 3.2vw, 16px);
+      font-weight: 600;
+      color: var(--text-secondary);
+      line-height: 1.1;
+    }
+    .today .day-number { color: var(--text-primary); font-weight: 800; }
+    .lunar-text {
+      font-size: clamp(8px, 2vw, 10px);
+      color: var(--text-secondary);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+    .lunar-text.is-term {
+      color: var(--primary);
+      font-weight: 600;
+      opacity: 1;
+    }
+    .today .lunar-text { color: var(--text-primary); opacity: 1; }
+    .holiday-badge {
+      align-self: center;
+      display: inline-block;
+      font-size: clamp(8px, 2vw, 10px);
+      padding: 0 6px;
+      border-radius: 8px;
+      background: #e85d75;
+      color: #fff;
+      font-weight: 600;
+      line-height: 1.4;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 1px 0;
+      flex-shrink: 0;
+    }
+    .daytype-3 .holiday-badge { background: #f0a030; }
+    .shift-mark {
+      align-self: center;
+      font-size: clamp(16px, 4.2vw, 22px);
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: 0.5px;
+      line-height: 1;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.45);
+      text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+      margin: 2px 0;
+      flex-shrink: 0;
+    }
+    @media (prefers-color-scheme: dark) {
+      .shift-mark {
+        background: rgba(255,255,255,0.08);
+        text-shadow: none;
+      }
+    }
+    .today .shift-mark {
+      color: var(--primary);
+      background: rgba(255,255,255,0.65);
+    }
+    @media (prefers-color-scheme: dark) {
+      .today .shift-mark { background: rgba(127,163,189,0.25); }
+    }
+    .shift-bai .shift-mark { color: #2f5b7a; }
+    .shift-ye  .shift-mark { color: #2f6b46; }
+    .shift-xia .shift-mark { color: #3a4a6b; }
+    .shift-xiu .shift-mark { color: #7a5a2f; }
+    @media (prefers-color-scheme: dark) {
+      .shift-bai .shift-mark { color: #a8d0ec; }
+      .shift-ye  .shift-mark { color: #a8e0bc; }
+      .shift-xia .shift-mark { color: #b8c4ec; }
+      .shift-xiu .shift-mark { color: #e0c89a; }
+    }
+    .shift-bai { background: var(--color-bai); }
+    .shift-ye  { background: var(--color-ye); }
+    .shift-xia { background: var(--color-xia); }
+    .shift-xiu { background: var(--color-xiu); }
+    .today {
+      border: 2px solid var(--primary);
+      background: linear-gradient(145deg, var(--color-bai), var(--primary-bg));
+      animation: todayGlow 2s infinite alternate ease-in-out;
+      z-index: 2; border-radius: 12px;
+    }
+    @keyframes todayGlow {
+      from { box-shadow: 0 0 8px rgba(91,123,148,0.2); }
+      to   { box-shadow: 0 0 18px rgba(91,123,148,0.45); }
+    }
+    .today::after {
+      content: '●'; position: absolute; top: 3px; right: 4px;
+      font-size: 8px; color: var(--primary);
+      animation: pulseDot 1.5s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%,100% { opacity: 0.5; transform: scale(1); }
+      50%     { opacity: 1; transform: scale(1.4); }
+    }
+    .empty-day { visibility: hidden; pointer-events: none; background: transparent !important; border-color: transparent !important; }
+    .arrow-container {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 6px; flex-shrink: 0; padding: 0 4px;
+    }
+    .arrow {
+      font-size: 22px; cursor: pointer; color: var(--text-secondary);
+      transition: transform 0.3s ease, color 0.3s ease;
+      user-select: none; padding: 4px 12px; border-radius: 50%; line-height: 1;
+    }
+    .arrow:hover { transform: scale(1.15); color: var(--primary); }
+    .current-month { font-size: clamp(16px, 3.5vw, 19px); font-weight: 600; color: var(--text-primary); }
+    .stats-bar {
+      display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+      margin-top: 4px; padding: 4px 0; flex-shrink: 0;
+      font-size: clamp(11px, 2.5vw, 13px); color: var(--text-secondary);
+    }
+    .stats-bar span { display: flex; align-items: center; gap: 5px; }
+    .stats-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+      z-index: 200; opacity: 0; visibility: hidden;
+      transition: opacity var(--transition), visibility var(--transition);
+      backdrop-filter: blur(2px);
+    }
+    .drawer-overlay.active { opacity: 1; visibility: visible; }
+    .settings-drawer {
+      position: fixed; top: 0; right: -480px;
+      width: 440px; max-width: 92vw; height: 100vh;
+      background: var(--bg-card); z-index: 210;
+      box-shadow: -8px 0 45px rgba(0,0,0,0.15);
+      transition: right var(--transition);
+      display: flex; flex-direction: column;
+      border-radius: 22px 0 0 22px;
+      border-left: 1px solid var(--border-soft);
+    }
+    .settings-drawer.active { right: 0; }
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid var(--border-soft);
+      background: var(--primary-bg);
+    }
+    .drawer-header h3 { font-size: 17px; font-weight: 600; }
+    .drawer-close {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: var(--primary-bg); cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-primary);
+    }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+    .shift-input-group {
+      display: flex; align-items: center; margin-bottom: 8px; gap: 6px;
+      background: var(--primary-bg); padding: 8px 10px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-soft);
+      transition: background var(--transition);
+    }
+    .shift-input-group .drag-handle {
+      cursor: grab; font-size: 16px; color: var(--text-secondary);
+      padding: 0 2px; user-select: none;
+    }
+    .shift-input-group .drag-handle:active { cursor: grabbing; }
+    .shift-input-group select { max-width: none; flex: 1; background-image: none; padding-right: 8px; }
+    .move-btns { display: flex; flex-direction: column; gap: 1px; }
+    .move-btn {
+      border: none; background: transparent; cursor: pointer;
+      font-size: 11px; line-height: 1; padding: 1px 3px;
+      color: var(--text-secondary); border-radius: 3px;
+    }
+    .move-btn:hover { background: var(--primary-light); color: #fff; }
+    .move-btn:disabled { opacity: 0.25; cursor: default; }
+    .color-picker-wrap { display: flex; align-items: center; gap: 4px; }
+    .color-picker-wrap input[type="color"] {
+      width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-soft);
+      border-radius: 6px; cursor: pointer; background: none;
+    }
+    .btn {
+      padding: 9px 16px; border: none; border-radius: var(--radius-sm);
+      cursor: pointer; font-weight: 500; font-size: 13px;
+      transition: all var(--transition); font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--primary-bg); color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+    }
+    .btn-secondary:hover { background: var(--primary-light); color: #fff; }
+    .btn-danger { background: #fde8e8; color: #c0392b; }
+    .btn-danger:hover { background: #f5c6c6; }
+    .btn-block { display: block; width: 100%; }
+    .divider { margin: 16px 0; border-top: 1px solid var(--border-soft); }
+    .hint { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+    @media (max-width: 600px) {
+      .container { width: 96%; padding: 8px 8px; height: 97dvh; border-radius: 18px; }
+      .header h1 { font-size: 17px; }
+      .settings-trigger { width: 32px; height: 32px; font-size: 16px; top: -2px; right: -2px; }
+      .top-bar { gap: 6px; margin-bottom: 5px; }
+      select { max-width: 100px; font-size: 11px; padding: 5px 8px; }
+      .today-btn-header { padding: 5px 12px; font-size: 11px; }
+      .weekdays { gap: 2px; padding: 5px 4px; font-size: 10px; }
+      .calendar { gap: 2px; padding: 4px 5px; }
+      .day { padding: 3px 3px 2px; border-radius: 7px; }
+      .day-number { font-size: clamp(12px, 4vw, 14px); }
+      .lunar-text { font-size: clamp(7px, 2.2vw, 9px); }
+      .holiday-badge { font-size: clamp(7px, 2.2vw, 9px); padding: 0 4px; }
+      .shift-mark { font-size: clamp(15px, 4.8vw, 19px); padding: 2px 7px; border-radius: 16px; }
+      .arrow { font-size: 18px; padding: 2px 8px; }
+      .current-month { font-size: 14px; }
+      .settings-drawer { width: 94vw; max-width: 94vw; right: -96vw; border-radius: 16px 0 0 16px; }
+      .stats-bar { gap: 10px; font-size: 10px; }
+    }
+    @media (max-width: 380px) {
+      .container { padding: 6px 6px; }
+      .day { padding: 2px 2px 1px; }
+      .day-number { font-size: 11px; }
+      .lunar-text { font-size: 7px; }
+      .holiday-badge { font-size: 7px; padding: 0 3px; }
+      .shift-mark { font-size: 14px; padding: 1px 5px; }
+      .arrow { font-size: 16px; }
+      .today-btn-header { padding: 4px 9px; font-size: 10px; }
+    }
+    @media (max-height: 720px) {
+      .container { padding: 10px 12px; }
+      .header { margin-bottom: 4px; }
+      .header h1 { font-size: 17px; }
+      .top-bar { margin-bottom: 4px; }
+      .weekdays { padding: 4px 6px; font-size: 11px; }
+      .calendar { padding: 4px 6px; gap: 2px; }
+      .day { padding: 3px 3px 2px; }
+      .day-number { font-size: 13px; }
+      .lunar-text { font-size: 8px; }
+      .holiday-badge { font-size: 8px; }
+      .shift-mark { font-size: 16px; padding: 2px 8px; }
+      .arrow-container { margin-top: 2px; }
+      .arrow { font-size: 18px; padding: 2px 10px; }
+      .current-month { font-size: 15px; }
+      .stats-bar { margin-top: 2px; padding: 2px 0; font-size: 11px; }
+    }
+    @media (max-height: 560px) {
+      .header { display: none; }
+      .stats-bar { display: none; }
+      .weekdays { padding: 3px 6px; font-size: 10px; }
+      .calendar { padding: 3px 5px; gap: 2px; }
+      .day { padding: 2px 2px 1px; border-radius: 6px; }
+      .day-number { font-size: 11px; }
+      .lunar-text { font-size: 7px; }
+      .holiday-badge { font-size: 7px; padding: 0 3px; }
+      .shift-mark { font-size: 14px; padding: 1px 5px; border-radius: 12px; }
+      .arrow { font-size: 16px; padding: 1px 8px; }
+      .current-month { font-size: 13px; }
+    }
+    @media (max-height: 460px) {
+      .top-bar { margin-bottom: 2px; }
+      .weekdays { padding: 2px 5px; font-size: 9px; }
+      .calendar { padding: 2px 4px; gap: 1px; }
+      .day { padding: 1px 2px; }
+      .day-number { font-size: 10px; }
+      .lunar-text { display: none; }
+      .holiday-badge { font-size: 6px; padding: 0 2px; }
+      .shift-mark { font-size: 13px; padding: 1px 4px; }
+    }
+    @media (min-width: 900px) and (min-height: 800px) {
+      .shift-mark { font-size: 24px; padding: 4px 12px; }
+      .day-number { font-size: 17px; }
+      .lunar-text { font-size: 11px; }
+      .holiday-badge { font-size: 11px; padding: 0 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>📋 智能排班表</h1>
+    <button class="settings-trigger" onclick="openSettingsDrawer()" title="排班设置">⚙️</button>
+  </div>
+  <div class="top-bar">
+    <div class="date-selector">
+      <select id="yearSelect" aria-label="选择年份"></select>
+      <select id="monthSelect" aria-label="选择月份"></select>
+    </div>
+    <button class="today-btn-header" onclick="goToToday()">📍 今日</button>
+  </div>
+  <div class="calendar-wrapper">
+    <div class="weekdays">
+      <div>周日</div><div>周一</div><div>周二</div><div>周三</div>
+      <div>周四</div><div>周五</div><div>周六</div>
+    </div>
+    <div id="calendar" class="calendar"></div>
+  </div>
+  <div class="arrow-container">
+    <div class="arrow" onclick="prevMonth()">◀️</div>
+    <div class="current-month" id="currentMonth"></div>
+    <div class="arrow" onclick="nextMonth()">▶️</div>
+  </div>
+  <div class="stats-bar" id="statsBar"></div>
+</div>
+
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeSettingsDrawer()"></div>
+<div class="settings-drawer" id="settingsDrawer">
+  <div class="drawer-header">
+    <h3>⚙️ 排班设置</h3>
+    <button class="drawer-close" onclick="closeSettingsDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h4 style="font-size:14px;">📌 班型循环顺序</h4>
+      <button onclick="showInstructions()" style="background:var(--primary-bg); border:none; border-radius:50%; width:26px; height:26px; cursor:pointer; color:var(--text-secondary);">?</button>
+    </div>
+    <p class="hint" style="margin-bottom:8px;">拖动 ⠿ 调整顺序（移动端可用 ▲▼ 按钮），或使用 × 删除：</p>
+    <div id="customShiftInputs"></div>
+    <button class="btn btn-secondary btn-block" onclick="addShiftInput()" style="margin-top:6px; border-style:dashed;">＋ 添加一天</button>
+    <div class="divider"></div>
+    <h4 style="font-size:14px; margin-bottom:8px;">🎨 班型颜色</h4>
+    <div id="colorSettings"></div>
+    <div class="divider"></div>
+    <div style="background:var(--primary-bg); padding:14px; border-radius:var(--radius-sm); border:1px solid var(--border-soft);">
+      <label style="font-size:13px; font-weight:500;" for="customBaseDate">📅 基准日期（该日执行第 1 天班型）：</label>
+      <input type="date" id="customBaseDate" style="margin-top:8px; max-width:none;">
+      <div style="margin-top:8px; font-size:12px; color:var(--text-secondary);">
+        当前基准：<span id="customSavedDateDisplay">未设置</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <h4 style="font-size:14px; margin-bottom:8px;">📦 备份与恢复</h4>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="exportSettings()" style="flex:1;">📤 导出设置</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()" style="flex:1;">📥 导入设置</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importSettings(event)">
+    </div>
+    <p class="hint" style="margin-top:6px;">导出为 JSON 文件，可在其他设备恢复全部排班设置。</p>
+    <div class="divider"></div>
+    <button id="saveSettingsBtn" class="btn btn-primary btn-block" onclick="saveCustomSettings(event)" style="padding:12px;">💾 保存设置并应用</button>
+    <p class="hint" style="margin-top:12px; text-align:center;">
+      节假日数据由 <a href="https://publicapi.xiaoai.me" target="_blank" style="color:var(--primary);">publicapi.xiaoai.me</a> 提供，<a href="https://github.com/NateScarlet/holiday-cn" target="_blank" style="color:var(--primary);">holiday-cn</a> 备份
+    </p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.7/lunar.js"></script>
+<script>
+function getLunarInfo(y, m, d) {
+  try {
+    if (typeof Solar === 'undefined') return null;
+    const solar = Solar.fromYmd(y, m, d);
+    const lunar = solar.getLunar();
+    return {
+      dayText: lunar.getDayInChinese(),
+      monthText: lunar.getMonthInChinese(),
+      isLeap: lunar.getMonth() < 0,
+      dayNum: lunar.getDay(),
+      term: lunar.getJieQi() || ''
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+let customBaseDate = new Date('2025-08-22T00:00:00');
+let customShifts = ['bai', 'ye', 'xia', 'xiu'];
+let shiftColors = {
+  bai: '#d9e6f2',
+  ye: '#d4e5d9',
+  xia: '#dce1ec',
+  xiu: '#ede7db'
+};
+
+const SHIFT_LABELS = { bai: '白', ye: '夜', xia: '下夜', xiu: '休' };
+const SHIFT_NAMES  = { bai: '白班', ye: '夜班', xia: '下夜', xiu: '正休' };
+
+const holidayCache = {};
+const HOLIDAY_STORAGE_KEY = 'holidayCache_v1';
+let renderToken = 0;
+
+function openSettingsDrawer() {
+  document.getElementById('settingsDrawer').classList.add('active');
+  document.getElementById('drawerOverlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  refreshShiftInputs();
+  refreshColorSettings();
+  updateCustomSavedDateDisplay();
+}
+function closeSettingsDrawer() {
+  document.getElementById('settingsDrawer').classList.remove('active');
+  document.getElementById('drawerOverlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettingsDrawer(); });
+
+function showInstructions() {
+  alert('📋 使用说明：\n\n1. 在「班型循环顺序」中设置连续几天的班型，可拖动 ⠿ 调整顺序（移动端可用 ▲▼ 按钮）。\n2. 选择基准日期（该日执行第 1 天班型），保存后自动循环生成排班。\n3. 节假日与调休日会在日期与班型之间居中显示徽章（红色 = 节假日，橙色 = 调休补班），不再遮挡文字。\n4. 日历格内小字显示农历：初一时显示月份（如“正月”），其余显示农历日（如“初二”）；节气日优先显示节气名。\n5. 可自定义每种班型的颜色。\n6. 使用「导出设置」备份当前配置，「导入设置」恢复。');
+}
+
+function refreshShiftInputs() {
+  const container = document.getElementById('customShiftInputs');
+  container.innerHTML = '';
+  customShifts.forEach((shift, idx) => {
+    const div = document.createElement('div');
+    div.className = 'shift-input-group';
+    div.draggable = true;
+    div.dataset.index = idx;
+    div.innerHTML = `
+      <span class="drag-handle" title="拖动排序">⠿</span>
+      <span style="font-size:12px; min-width:36px; color:var(--text-secondary);">第${idx+1}天</span>
+      <select class="shift-type" style="flex:1;">
+        <option value="bai" ${shift==='bai'?'selected':''}>白班</option>
+        <option value="ye" ${shift==='ye'?'selected':''}>夜班</option>
+        <option value="xia" ${shift==='xia'?'selected':''}>下夜</option>
+        <option value="xiu" ${shift==='xiu'?'selected':''}>正休</option>
+      </select>
+      <div class="move-btns">
+        <button class="move-btn" title="上移" onclick="moveShiftUp(this)" ${idx===0?'disabled':''}>▲</button>
+        <button class="move-btn" title="下移" onclick="moveShiftDown(this)" ${idx===customShifts.length-1?'disabled':''}>▼</button>
+      </div>
+      <button class="btn btn-danger" style="padding:4px 8px; border-radius:50%; width:26px; height:26px; font-size:14px; line-height:1;" onclick="removeShiftInput(this)">×</button>
+    `;
+    container.appendChild(div);
+  });
+  bindDragEvents();
+  updateDayLabels();
+}
+
+function moveShiftUp(btn) {
+  const group = btn.closest('.shift-input-group');
+  const prev = group.previousElementSibling;
+  if (!prev) return;
+  group.parentNode.insertBefore(group, prev);
+  syncShiftsFromDOM();
+  refreshShiftInputs();
+}
+function moveShiftDown(btn) {
+  const group = btn.closest('.shift-input-group');
+  const next = group.nextElementSibling;
+  if (!next) return;
+  group.parentNode.insertBefore(next, group);
+  syncShiftsFromDOM();
+  refreshShiftInputs();
+}
+function syncShiftsFromDOM() {
+  const container = document.getElementById('customShiftInputs');
+  customShifts = Array.from(container.querySelectorAll('.shift-type')).map(s => s.value);
+}
+
+function bindDragEvents() {
+  const container = document.getElementById('customShiftInputs');
+  let draggedItem = null;
+  container.querySelectorAll('.shift-input-group').forEach(item => {
+    item.addEventListener('dragstart', e => {
+      draggedItem = item;
+      e.dataTransfer.effectAllowed = 'move';
+      item.style.opacity = '0.4';
+    });
+    item.addEventListener('dragend', () => {
+      item.style.opacity = '1';
+      draggedItem = null;
+      syncShiftsFromDOM();
+      refreshShiftInputs();
+    });
+    item.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (!draggedItem || draggedItem === item) return;
+      const rect = item.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      if (e.clientY < midY) {
+        container.insertBefore(draggedItem, item);
+      } else {
+        container.insertBefore(draggedItem, item.nextSibling);
+      }
+    });
+  });
+}
+
+function addShiftInput() {
+  syncShiftsFromDOM();
+  customShifts.push('bai');
+  refreshShiftInputs();
+}
+
+function removeShiftInput(btn) {
+  const container = document.getElementById('customShiftInputs');
+  if (container.children.length > 1) {
+    btn.closest('.shift-input-group').remove();
+    syncShiftsFromDOM();
+    refreshShiftInputs();
+  }
+}
+
+function updateDayLabels() {
+  document.querySelectorAll('#customShiftInputs .shift-input-group').forEach((el, i) => {
+    const span = el.querySelector('span:nth-child(2)');
+    if (span) span.textContent = `第${i+1}天`;
+    el.dataset.index = i;
+  });
+}
+
+function refreshColorSettings() {
+  const container = document.getElementById('colorSettings');
+  container.innerHTML = '';
+  const types = ['bai', 'ye', 'xia', 'xiu'];
+  types.forEach(type => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border-soft);';
+    row.innerHTML = `
+      <span style="font-size:13px;">${SHIFT_NAMES[type]}</span>
+      <div class="color-picker-wrap">
+        <input type="color" data-type="${type}" value="${shiftColors[type]}" onchange="onColorChange(this)">
+        <span style="font-size:11px; color:var(--text-secondary); width:60px; text-align:right;">${shiftColors[type]}</span>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function onColorChange(input) {
+  const type = input.dataset.type;
+  shiftColors[type] = input.value;
+  input.nextElementSibling.textContent = input.value;
+  applyColorsToCSS();
+}
+
+function applyColorsToCSS() {
+  const root = document.documentElement;
+  root.style.setProperty('--color-bai', shiftColors.bai);
+  root.style.setProperty('--color-ye', shiftColors.ye);
+  root.style.setProperty('--color-xia', shiftColors.xia);
+  root.style.setProperty('--color-xiu', shiftColors.xiu);
+}
+
+function saveCustomSettings(event) {
+  syncShiftsFromDOM();
+  if (customShifts.length === 0) customShifts = ['bai', 'ye', 'xia', 'xiu'];
+
+  const dateInput = document.getElementById('customBaseDate');
+  if (dateInput.value) {
+    const [y, m, d] = dateInput.value.split('-').map(Number);
+    customBaseDate = new Date(y, m - 1, d);
+  }
+
+  localStorage.setItem('customShifts', JSON.stringify(customShifts));
+  localStorage.setItem('customBaseDate', customBaseDate.toISOString());
+  localStorage.setItem('shiftColors', JSON.stringify(shiftColors));
+
+  applyColorsToCSS();
+  generateCalendar();
+  updateCurrentMonthDisplay();
+  updateCustomSavedDateDisplay();
+
+  const btn = document.getElementById('saveSettingsBtn') || event?.target;
+  if (btn) {
+    const original = btn.textContent;
+    btn.textContent = '✅ 已保存！';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.disabled = false;
+    }, 1500);
+  }
+}
+
+function loadCustomShifts() {
+  try {
+    const savedShifts = localStorage.getItem('customShifts');
+    if (savedShifts) {
+      customShifts = JSON.parse(savedShifts);
+      if (!Array.isArray(customShifts) || customShifts.length === 0) customShifts = ['bai', 'ye', 'xia', 'xiu'];
+    }
+    const savedDate = localStorage.getItem('customBaseDate');
+    if (savedDate) {
+      customBaseDate = new Date(savedDate);
+      if (isNaN(customBaseDate.getTime())) customBaseDate = new Date('2025-08-22T00:00:00');
+      document.getElementById('customBaseDate').value = customBaseDate.toISOString().slice(0, 10);
+    }
+    const savedColors = localStorage.getItem('shiftColors');
+    if (savedColors) {
+      const parsed = JSON.parse(savedColors);
+      if (parsed && typeof parsed === 'object') {
+        shiftColors = { ...shiftColors, ...parsed };
+      }
+    }
+  } catch (e) {
+    console.warn('加载设置失败，使用默认值', e);
+  }
+  applyColorsToCSS();
+  refreshShiftInputs();
+  refreshColorSettings();
+}
+
+function updateCustomSavedDateDisplay() {
+  const el = document.getElementById('customSavedDateDisplay');
+  if (!el) return;
+  if (customBaseDate && !isNaN(customBaseDate.getTime())) {
+    el.textContent = customBaseDate.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+  } else {
+    el.textContent = '未设置';
+  }
+}
+
+function initDateSelector() {
+  const yearSel = document.getElementById('yearSelect');
+  const monthSel = document.getElementById('monthSelect');
+  const currentYear = new Date().getFullYear();
+  for (let y = currentYear - 30; y <= currentYear + 30; y++) yearSel.add(new Option(y + '年', y));
+  for (let m = 1; m <= 12; m++) monthSel.add(new Option(m + '月', m));
+  const today = new Date();
+  yearSel.value = today.getFullYear();
+  monthSel.value = today.getMonth() + 1;
+  yearSel.addEventListener('change', () => { generateCalendar(); updateCurrentMonthDisplay(); });
+  monthSel.addEventListener('change', () => { generateCalendar(); updateCurrentMonthDisplay(); });
+}
+
+function updateCurrentMonthDisplay() {
+  const y = document.getElementById('yearSelect').value;
+  const m = document.getElementById('monthSelect').value;
+  document.getElementById('currentMonth').textContent = `${y}年${m}月`;
+}
+
+function goToToday() {
+  const today = new Date();
+  document.getElementById('yearSelect').value = today.getFullYear();
+  document.getElementById('monthSelect').value = today.getMonth() + 1;
+  generateCalendar();
+  updateCurrentMonthDisplay();
+}
+
+function loadHolidayCacheFromStorage() {
+  try {
+    const raw = localStorage.getItem(HOLIDAY_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      Object.keys(parsed).forEach(k => { holidayCache[k] = parsed[k]; });
+    }
+  } catch (e) { /* 静默 */ }
+}
+
+function persistHolidayCache() {
+  try {
+    localStorage.setItem(HOLIDAY_STORAGE_KEY, JSON.stringify(holidayCache));
+  } catch (e) { /* 静默 */ }
+}
+
+/* ============================================================
+   节假日获取：主 API（小爱）→ 备份 API（holiday-cn）
+   ============================================================ */
+async function fetchHolidays(year, month) {
+  const key = `${year}-${String(month).padStart(2, '0')}`;
+  if (holidayCache[key]) return holidayCache[key];
+
+  // 尝试主 API
+  const primary = await tryFetchPrimary(year, month);
+  if (primary && Object.keys(primary).length > 0) {
+    holidayCache[key] = primary;
+    persistHolidayCache();
+    return primary;
+  }
+
+  // 主 API 失败，降级到 holiday-cn
+  const backup = await tryFetchBackup(year, month);
+  if (backup && Object.keys(backup).length > 0) {
+    holidayCache[key] = backup;
+    persistHolidayCache();
+    return backup;
+  }
+
+  return {};
+}
+
+async function tryFetchPrimary(year, month) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    const url = `https://publicapi.xiaoai.me/holiday/month?date=${key}`;
+    const resp = await fetch(url, { signal: controller.signal });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    if (json.code !== 0 || !Array.isArray(json.data)) throw new Error('API 返回异常');
+    const map = {};
+    json.data.forEach(item => {
+      map[item.date] = { daytype: item.daytype, holiday: item.holiday, rest: item.rest };
+    });
+    return map;
+  } catch (e) {
+    console.warn('主 API 节假日获取失败，尝试备份：', e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function tryFetchBackup(year, month) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    // holiday-cn 提供整年数据，从 jsDelivr 加载
+    const url = `https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${year}.json`;
+    const resp = await fetch(url, { signal: controller.signal });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    if (!json.days || !Array.isArray(json.days)) throw new Error('备份数据格式异常');
+
+    const monthStr = String(month).padStart(2, '0');
+    const prefix = `${year}-${monthStr}`;
+    const map = {};
+
+    // holiday-cn 数据：days 数组，每项含 date、name、isOffDay
+    // isOffDay=true → 休息日（假期），false → 调休补班（工作日）
+    // daytype 映射：1=节假日，3=调休补班（与主 API 语义一致）
+    json.days.forEach(item => {
+      if (!item.date.startsWith(prefix)) return;
+      if (item.isOffDay) {
+        map[item.date] = { daytype: 1, holiday: item.name, rest: 1 };
+      } else {
+        map[item.date] = { daytype: 3, holiday: item.name + '调休', rest: 0 };
+      }
+    });
+
+    return map;
+  } catch (e) {
+    console.warn('备份 API 节假日获取失败：', e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function generateCalendar() {
+  const calendar = document.getElementById('calendar');
+  const year = parseInt(document.getElementById('yearSelect').value);
+  const month = parseInt(document.getElementById('monthSelect').value) - 1;
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const daysInMonth = lastDay.getDate();
+  const startDay = firstDay.getDay();
+
+  const cycle = customShifts.length;
+  const base = customBaseDate;
+  const todayStr = new Date().toDateString();
+  const myToken = ++renderToken;
+
+  const fragment = document.createDocumentFragment();
+  let date = 1;
+
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 7; j++) {
+      const cell = document.createElement('div');
+      if ((i === 0 && j < startDay) || date > daysInMonth) {
+        cell.className = 'day empty-day';
+      } else {
+        const currentDate = new Date(year, month, date);
+        const diff = Math.floor((currentDate - base) / 86400000);
+        const shiftIndex = ((diff % cycle) + cycle) % cycle;
+        const shift = customShifts[shiftIndex];
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+
+        cell.className = `day shift-${shift}`;
+        cell.dataset.date = dateStr;
+
+        if (currentDate.toDateString() === todayStr) cell.classList.add('today');
+
+        const linfo = getLunarInfo(year, month + 1, date);
+        let lunarLine = '';
+        let lunarFull = '';
+        if (linfo) {
+          lunarFull = (linfo.isLeap ? '闰' : '') + linfo.monthText + '月' + linfo.dayText;
+          if (linfo.term) {
+            lunarLine = `<div class="lunar-text is-term">${linfo.term}</div>`;
+          } else if (linfo.dayNum === 1) {
+            lunarLine = `<div class="lunar-text">${(linfo.isLeap ? '闰' : '') + linfo.monthText}月</div>`;
+          } else {
+            lunarLine = `<div class="lunar-text">${linfo.dayText}</div>`;
+          }
+        }
+
+        cell.innerHTML = `
+          <div class="day-top">
+            <div class="day-number">${date}</div>
+            ${lunarLine}
+          </div>
+          <div class="shift-mark">${SHIFT_LABELS[shift] || shift}</div>
+        `;
+
+        if (linfo) {
+          cell.title = `农历 ${lunarFull}${linfo.term ? ' · ' + linfo.term : ''} | ${SHIFT_NAMES[shift] || shift}`;
+        }
+        date++;
+      }
+      fragment.appendChild(cell);
+    }
+  }
+
+  calendar.innerHTML = '';
+  calendar.appendChild(fragment);
+
+  fetchHolidays(year, month + 1).then(holidayMap => {
+    if (myToken !== renderToken) return;
+    if (!holidayMap || Object.keys(holidayMap).length === 0) return;
+    calendar.querySelectorAll('.day:not(.empty-day)').forEach(cell => {
+      const dateStr = cell.dataset.date;
+      const info = holidayMap[dateStr];
+      if (!info) return;
+      if (info.daytype === 3) cell.classList.add('daytype-3');
+      if (info.holiday || info.daytype === 3) {
+        const badge = document.createElement('span');
+        badge.className = 'holiday-badge';
+        badge.textContent = info.daytype === 3 ? '班' : (info.holiday || '假');
+        badge.title = info.holiday || (info.daytype === 3 ? '调休补班' : '');
+        const top = cell.querySelector('.day-top');
+        const shiftEl = cell.querySelector('.shift-mark');
+        if (top && shiftEl) {
+          cell.insertBefore(badge, shiftEl);
+        } else {
+          cell.appendChild(badge);
+        }
+        if (info.holiday) {
+          cell.title = (cell.title ? cell.title + ' | ' : '') + info.holiday;
+        } else if (info.daytype === 3) {
+          cell.title = (cell.title ? cell.title + ' | ' : '') + '调休补班';
+        }
+      }
+    });
+  });
+
+  updateStats(year, month);
+}
+
+function updateStats(year, month) {
+  const statsBar = document.getElementById('statsBar');
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cycle = customShifts.length;
+  const counts = { bai: 0, ye: 0, xia: 0, xiu: 0 };
+  for (let d = 1; d <= daysInMonth; d++) {
+    const current = new Date(year, month, d);
+    const diff = Math.floor((current - customBaseDate) / 86400000);
+    const idx = ((diff % cycle) + cycle) % cycle;
+    const shift = customShifts[idx];
+    if (counts[shift] !== undefined) counts[shift]++;
+  }
+  statsBar.innerHTML = '';
+  ['bai', 'ye', 'xia', 'xiu'].forEach(type => {
+    const span = document.createElement('span');
+    span.innerHTML = `<i class="stats-dot" style="background:var(--color-${type});"></i>${SHIFT_NAMES[type]} ${counts[type]}天`;
+    statsBar.appendChild(span);
+  });
+}
+
+function prevMonth() {
+  const monthSel = document.getElementById('monthSelect');
+  let m = parseInt(monthSel.value) - 1;
+  if (m < 1) {
+    m = 12;
+    document.getElementById('yearSelect').value = parseInt(document.getElementById('yearSelect').value) - 1;
+  }
+  monthSel.value = m;
+  generateCalendar();
+  updateCurrentMonthDisplay();
+}
+
+function nextMonth() {
+  const monthSel = document.getElementById('monthSelect');
+  let m = parseInt(monthSel.value) + 1;
+  if (m > 12) {
+    m = 1;
+    document.getElementById('yearSelect').value = parseInt(document.getElementById('yearSelect').value) + 1;
+  }
+  monthSel.value = m;
+  generateCalendar();
+  updateCurrentMonthDisplay();
+}
+
+function exportSettings() {
+  const data = {
+    customShifts,
+    customBaseDate: customBaseDate.toISOString(),
+    shiftColors,
+    version: 1
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `排班设置_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importSettings(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.customShifts || !Array.isArray(data.customShifts) || data.customShifts.length === 0) {
+        alert('导入失败：文件格式不正确（缺少 customShifts）');
+        return;
+      }
+      customShifts = data.customShifts;
+      if (data.customBaseDate) {
+        const d = new Date(data.customBaseDate);
+        if (!isNaN(d.getTime())) customBaseDate = d;
+      }
+      if (data.shiftColors && typeof data.shiftColors === 'object') {
+        shiftColors = { ...shiftColors, ...data.shiftColors };
+      }
+      localStorage.setItem('customShifts', JSON.stringify(customShifts));
+      localStorage.setItem('customBaseDate', customBaseDate.toISOString());
+      localStorage.setItem('shiftColors', JSON.stringify(shiftColors));
+      applyColorsToCSS();
+      document.getElementById('customBaseDate').value = customBaseDate.toISOString().slice(0, 10);
+      refreshShiftInputs();
+      refreshColorSettings();
+      updateCustomSavedDateDisplay();
+      generateCalendar();
+      updateCurrentMonthDisplay();
+      alert('✅ 设置已成功导入并应用！');
+    } catch (err) {
+      alert('导入失败：文件不是有效的 JSON。');
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+window.onload = function() {
+  loadHolidayCacheFromStorage();
+  loadCustomShifts();
+  initDateSelector();
+  updateCustomSavedDateDisplay();
+  generateCalendar();
+  updateCurrentMonthDisplay();
+};
+</script>
+</body>
+</html>
